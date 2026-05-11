@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Math Adventure – iPad 9ª geração</title>
+<style>
+* {box-sizing:border-box;margin:0;padding:0;}
+body {font-family:Arial,sans-serif;background:#0b1630;display:flex;justify-content:center;padding:10px;}
+.app {width:810px;height:1014px;}
+.scene {position:relative;width:810px;height:1014px;border-radius:20px;overflow:hidden;}
+.bg {position:absolute;width:810px;height:1014px;top:0;left:0;object-fit:cover;pointer-events:none;}
+.overlay {position:absolute;inset:0;}
+#speech {position:absolute;left:20px;top:80px;width:480px;background:rgba(255,255,255,0.85);border-radius:15px;padding:12px 15px;font-weight:bold;font-size:20px;color:#000;text-align:left;text-shadow:1px 1px 2px rgba(0,0,0,.7);}
+.hotspot {position:absolute;cursor:pointer;background:rgba(0,0,0,0);}
+.module-btn {position:absolute;border:none;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;}
+#equationBox {position:absolute;left:164px;top:700px;width:582px;height:50px;background:rgba(255,255,255,0.9);border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;}
+#answerInput {width:60px;font-size:22px;text-align:center;border:none;outline:none;background:transparent;color:#138d27;font-weight:bold;}
+#feedbackPanel {position:absolute;left:20px;top:770px;width:560px;min-height:50px;padding:10px;border-radius:15px;font-weight:bold;opacity:0;transition:all .25s ease;display:flex;align-items:center;}
+#feedbackPanel.show.correct {background:rgba(90,210,100,0.92);color:#103b10;opacity:1;}
+#feedbackPanel.show.wrong {background:rgba(255,110,110,0.94);color:#4a0b0b;opacity:1;}
+#robotImg {position:absolute;width:60px;height:60px;left:20px;top:770px;display:none;}
+#tipImg {position:absolute;left:680px;top:770px;width:50px;display:none;}
+#robotBalloon {position:absolute;left:160px;top:140px;width:310px;min-height:70px;padding:15px;background:rgba(255,255,255,0.9);display:block;font-size:16px;color:#000;text-align:left;z-index:25;}
+#starsOverlay {position:absolute;left:228px;top:920px;width:300px;display:flex;justify-content:center;gap:10px;}
+.star {width:28px;height:28px;background:rgba(255,255,255,.18);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 72%,21% 91%,32% 57%,2% 35%,39% 35%);border:2px solid rgba(255,255,255,.18);}
+.star.correct {background:#ffd633;border-color:#ffea87;}
+.star.wrong {background:#ff4d4d;border-color:#ff9b9b;}
+
+/* Tela inicial do alien */
+#introPage {position:absolute;inset:0;background:#0b1630;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;}
+.alien {width:150px;height:150px;background:yellow;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:40px;color:#0055aa;margin-bottom:20px;}
+.balloon {position:relative;background:rgba(255,255,255,0.9);border-radius:15px;padding:15px 20px;font-size:18px;text-align:center;max-width:400px;margin-bottom:30px;}
+.balloon input[type="text"] {padding:10px;font-size:18px;border-radius:8px;border:none;outline:none;margin-top:10px;width:80%;}
+.balloon button {margin-top:15px;padding:10px 20px;font-size:18px;border-radius:8px;border:none;background:#ffd633;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TELA INICIAL DO ALIEN -->
+  <div id="introPage">
+    <div class="alien">👽</div>
+    <div class="balloon">
+      Hallo! Wie heißt du? <br>
+      <input type="text" id="playerName" placeholder="Dein Name">
+      <button id="startBtn">Los geht's!</button>
+    </div>
+  </div>
+
+  <!-- CENA DO JOGO -->
+  <div class="scene" style="display:none;">
+    <img class="bg" src="imagem2.png" alt="Template Interface">
+    <div class="overlay">
+      <div id="speech"></div>
+      <div id="robotBalloon">Jetzt brauchen wir Energie! Wir haben 7 Packungen Batterien. In jeder sind 2 Stück. Wie heißt die lange Plusaufgabe dafür?</div>
+
+      <!-- Áudio -->
+      <div id="hotspotHoren" class="hotspot" style="left:20px;top:20px;width:120px;height:50px;"></div>
+      <div id="hotspotAufnehmen" class="hotspot" style="left:160px;top:20px;width:120px;height:50px;"></div>
+
+      <!-- Hotspots dificuldade -->
+      <div id="hotspotDiff2" class="hotspot" style="left:555px; top:80px; width:50px; height:50px; z-index:20;"></div>
+      <div id="hotspotDiff3" class="hotspot" style="left:640px; top:80px; width:50px; height:50px; z-index:20;"></div>
+      <div id="hotspotDiff4" class="hotspot" style="left:700px; top:80px; width:50px; height:50px; z-index:20;"></div>
+
+      <!-- Tip / lâmpada -->
+      <img id="tipImg" src="tip.png" style="left:680px; top:770px; width:50px; display:none; z-index:25;">
+
+      <!-- Baterias -->
+      <div id="modulesContainer"></div>
+
+      <!-- Equação -->
+      <div id="equationBox"> = <input type="number" id="answerInput"></div>
+
+      <!-- Feedback -->
+      <div id="feedbackPanel"></div>
+      <img id="robotImg" src="robot1.png">
+      <img id="tipImg" src="tip.png">
+
+      <!-- Hotspots ações -->
+      <div id="hotspotUberprufen" class="hotspot" style="left:50px;top:900px;width:150px;height:50px;"></div>
+      <div id="hotspotErneut" class="hotspot" style="left:250px;top:900px;width:150px;height:50px;"></div>
+      <div id="hotspotWeiter" class="hotspot" style="left:430px;top:900px;width:150px;height:50px;"></div>
+      <div id="hotspotUberspringen" class="hotspot" style="left:630px;top:900px;width:150px;height:50px;"></div>
+
+      <!-- Estrelas -->
+      <div id="starsOverlay">
+        <div class="star"></div><div class="star"></div><div class="star"></div>
+        <div class="star"></div><div class="star"></div><div class="star"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Slot positions
+const slotPositions = [
+  {left:228,top:435},{left:350,top:435},{left:460,top:435},{left:590,top:435},
+  {left:230,top:565},{left:380,top:565},{left:490,top:565} 
+];
+
+// Níveis e imagens
+const levels = {2:{img:"akku2.png"},3:{img:"akku3.png"},4:{img:"akku4.png"}};
+
+const modulesContainer = document.getElementById('modulesContainer');
+const answerInput = document.getElementById('answerInput');
+const feedbackPanel = document.getElementById('feedbackPanel');
+const robotImg = document.getElementById('robotImg');
+const tipImg = document.getElementById('tipImg');
+const stars = document.querySelectorAll('.star');
+const robotBalloon = document.getElementById('robotBalloon');
+let currentLevel = 2;
+let round = 0;
+
+// Gerar módulos
+function generateModules(level){
+  modulesContainer.innerHTML='';
+  const info = levels[level];
+  slotPositions.forEach(pos=>{
+    const btn=document.createElement('button');
+    btn.className='module-btn';
+    btn.style.left = pos.left+'px';
+    btn.style.top = pos.top+'px';
+    btn.style.width='80px'; btn.style.height='80px';
+    const img=document.createElement('img'); img.src = info.img; img.style.width='100%'; img.style.height='100%';
+    btn.appendChild(img);
+    btn.addEventListener('click',()=>{});
+    modulesContainer.appendChild(btn);
+  });
+  let equation = slotPositions.map(b=>level).join(' + ');
+  document.getElementById('equationBox').innerHTML = equation+' = <input type="number" id="answerInput">';
+}
+generateModules(currentLevel);
+
+// Hotspots dificuldade
+document.getElementById('hotspotDiff2').addEventListener('click',()=>{ 
+  currentLevel=2; generateModules(currentLevel); robotBalloon.textContent = 'Jetzt brauchen wir Energie! Wir haben 7 Packungen Batterien. In jeder sind 2 Stück. Wie heißt die lange Plusaufgabe dafür?';
+});
+document.getElementById('hotspotDiff3').addEventListener('click',()=>{ 
+  currentLevel=3; generateModules(currentLevel); robotBalloon.textContent = 'Jetzt brauchen wir Energie! Wir haben 7 Packungen Batterien. In jeder sind 3 Stück. Wie heißt die lange Plusaufgabe dafür?';
+});
+document.getElementById('hotspotDiff4').addEventListener('click',()=>{ 
+  currentLevel=4; generateModules(currentLevel); robotBalloon.textContent = 'Jetzt brauchen wir Energie! Wir haben 7 Packungen Batterien. In jeder sind 4 Stück. Wie heißt die lange Plusaufgabe dafür?';
+});
+
+// Hotspots ações
+document.getElementById('hotspotUberprufen').addEventListener('click',checkAnswer);
+document.getElementById('hotspotErneut').addEventListener('click',retryAnswer);
+document.getElementById('hotspotWeiter').addEventListener('click',()=>alert('Weiter zur nächsten Aktivität'));
+document.getElementById('hotspotUberspringen').addEventListener('click',()=>alert('Übersprungen'));
+
+// Hotspots áudio e gravação
+let mediaRecorder;
+let audioChunks = [];
+
+document.getElementById('hotspotAufnehmen').addEventListener('click', async () => {
+  if (!mediaRecorder || mediaRecorder.state==='inactive'){
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks=[];
+    mediaRecorder.ondataavailable = e=>audioChunks.push(e.data);
+    mediaRecorder.onstop = e=>{
+      const blob = new Blob(audioChunks,{type:'audio/webm'});
+      const url = URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url; a.download=`aufnahme_level_${currentLevel}.webm`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    };
+    mediaRecorder.start(); alert('Aufnahme gestartet! Klicke erneut, um zu stoppen.');
+  } else if (mediaRecorder.state==='recording'){
+    mediaRecorder.stop(); alert('Aufnahme gestoppt und zum Download bereit!');
+  }
+});
+
+document.getElementById('hotspotHoren').addEventListener('click', () => {
+  const text = `Jetzt brauchen wir Energie! Wir haben ${slotPositions.length} Module.`;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang='de-DE'; utterance.rate=0.9; utterance.pitch=1.1;
+  const voices = window.speechSynthesis.getVoices();
+  const deVoice = voices.find(v=>v.lang==='de-DE' && v.name.includes('Sara')) || voices[0];
+  utterance.voice = deVoice;
+  window.speechSynthesis.speak(utterance);
+});
+
+window.speechSynthesis.onvoiceschanged = ()=>{console.log(window.speechSynthesis.getVoices());};
+
+// Checar resposta
+function checkAnswer() {
+  const val = Number(document.getElementById('answerInput').value);
+
+  // Define manualmente o valor correto para cada nível
+  let correct;
+  if(currentLevel === 2) correct = 14; // 7 módulos * 2
+  else if(currentLevel === 3) correct = 21; // 7 módulos * 3
+  else if(currentLevel === 4) correct = 28; // 7 módulos * 4
+
+  if(val === correct){
+    feedbackPanel.textContent = 'Richtig! Super gemacht! ' + correct + ' Energiezellen';
+    feedbackPanel.className = 'show correct';
+    robotImg.src='robot1.png';
+    robotImg.style.display='block';
+    tipImg.style.display='none';
+    stars[round].classList.add('correct');
+  } else {
+    feedbackPanel.textContent = 'Schade, versuche es noch einmal';
+    feedbackPanel.className = 'show wrong';
+    robotImg.src='robot2.png';
+    robotImg.style.display='block';
+    tipImg.style.display='block';
+    stars[round].classList.add('wrong');
+  }
+  round++;
+}
+
+function retryAnswer(){answerInput.value=''; feedbackPanel.className=''; robotImg.style.display='none'; tipImg.style.display='none';}
+
+// TRANSIÇÃO: esconde intro e mostra jogo
+document.getElementById('startBtn').addEventListener('click',()=>{
+  const name=document.getElementById('playerName').value.trim();
+  if(name){
+    sessionStorage.setItem('playerName',name);
+    document.getElementById('introPage').style.display='none';
+    document.querySelector('.scene').style.display='block';
+  } else { alert('Bitte gib deinen Namen ein!'); }
+});
+</script>
+</body>
+</html>

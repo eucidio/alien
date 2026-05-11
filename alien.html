@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weltraum-Mathe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0b1630;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    color: white;
+  }
+
+  .app {
+    max-width: 900px;
+    width: 100%;
+  }
+
+  .scene {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1122 / 1402;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.4);
+    background: #10244f;
+  }
+
+  .bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+  }
+
+  .speech, .feedback-panel, .tip-panel, .answer-box {
+    background: rgba(255,255,255,0.9);
+    color: #000;
+    border-radius: 15px;
+    padding: 12px 15px;
+    font-weight: bold;
+    font-size: clamp(16px, 2vw, 28px);
+    text-align: center;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+  }
+
+  .speech { position: absolute; left: 2.5%; top: 25%; width: 60%; }
+
+  .answer-box {
+    position: absolute;
+    left: 66.2%;
+    top: 64.2%;
+    width: 16.5%;
+    height: 5.1%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .answer-box input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: bold;
+    text-align: center;
+    background: transparent;
+    color: #138d27;
+  }
+
+  .feedback-panel {
+    position: absolute;
+    left: 2.8%;
+    top: 75.5%;
+    width: 58%;
+    min-height: 7%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 14px;
+    font-size: clamp(16px, 1.8vw, 26px);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all .25s ease;
+    pointer-events: none;
+  }
+  .feedback-panel.show { opacity: 1; transform: translateY(0); }
+  .feedback-panel.correct { background: rgba(90, 210, 100, 0.92); color: #103b10; }
+  .feedback-panel.wrong { background: rgba(255, 110, 110, 0.94); color: #4a0b0b; }
+
+  .tip-panel {
+    position: absolute;
+    left: 64%;
+    top: 75.5%;
+    width: 33.5%;
+    min-height: 7%;
+    padding: 12px 14px;
+    font-weight: bold;
+    font-size: clamp(14px, 1.5vw, 22px);
+    opacity: 0;
+    text-align: center;
+    transition: opacity .25s ease;
+    color: #000;
+    border-radius: 15px;
+    background: rgba(255,255,255,0.85);
+  }
+  .tip-panel.show { opacity: 1; }
+
+  .ui-btn { position: absolute; border-radius: 16px; border: none; cursor: pointer; }
+
+  .listen-btn { left: 2.5%; top: 2%; width: 15%; height: 6.5%; background: rgba(20,110,255,.15); }
+  .record-btn { left: 19.5%; top: 2%; width: 19%; height: 6.5%; background: rgba(20,180,60,.15); }
+
+  .module-btn {
+    position: absolute;
+    border: 3px solid transparent;
+    border-radius: 18px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.02);
+  }
+  .module-btn:hover { border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.06); }
+  .module-btn.active { border-color: #00eaff; box-shadow: 0 0 18px rgba(0,234,255,.65); background: rgba(0,234,255,.12); }
+
+  .action-btn { position: absolute; border-radius: 18px; cursor: pointer; background: rgba(255,255,255,0.02); border: none; }
+
+  .check-btn  { left: 2.7%; top: 86.2%; width: 22.3%; height: 5.2%; }
+  .retry-btn  { left: 27.3%; top: 86.2%; width: 22.7%; height: 5.2%; }
+  .next-btn   { left: 52.4%; top: 86.2%; width: 18.4%; height: 5.2%; }
+  .skip-btn   { left: 73.3%; top: 86.2%; width: 23.5%; height: 5.2%; }
+
+  .difficulty-indicator { position: absolute; left: 71%; top: 9.3%; width: 20%; text-align: center; font-size: clamp(14px,1.7vw,22px); font-weight: bold; color: #fff6a8; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+
+  .stars-overlay { position: absolute; left: 28%; top: 92.8%; width: 38%; display: flex; justify-content: center; gap: 10px; }
+  .star { width: 28px; height: 28px; background: rgba(255,255,255,.18); clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 72%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); border: 2px solid rgba(255,255,255,.18); }
+  .star.correct { background: #ffd633; border-color: #ffea87; }
+  .star.wrong { background: #ff4d4d; border-color: #ff9b9b; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="scene">
+    <img class="bg" src="space_math_adventure_with_energy_modules.png" alt="Weltraum-Mathe Hintergrund">
+    <div class="overlay">
+      <button class="ui-btn listen-btn" id="listenBtn" aria-label="Hören"></button>
+      <button class="ui-btn record-btn" id="recordBtn" aria-label="Aufnehmen"></button>
+
+      <div class="speech">Jetzt brauchen wir Energie! Wir haben 7 Energie-Module. In jedem Modul sind 2 leuchtende Energiezellen. Wie lautet die Plusaufgabe dazu?</div>
+
+      <!-- Module klickbar -->
+      <button class="module-btn" data-index="0" style="left:26.8%; top:39.5%; width:13%; height:12%;"></button>
+      <button class="module-btn" data-index="1" style="left:41.3%; top:39.5%; width:13%; height:12%;"></button>
+      <button class="module-btn" data-index="2" style="left:55.7%; top:39.5%; width:13%; height:12%;"></button>
+      <button class="module-btn" data-index="3" style="left:70.3%; top:39.5%; width:13%; height:12%;"></button>
+      <button class="module-btn" data-index="4" style="left:19.6%; top:54.6%; width:13%; height:12%;"></button>
+      <button class="module-btn" data-index="5" style="left:40.7%; top:54.6%; width:13%; height:12%;"></button>
+      <button class="module-btn" data-index="6" style="left:61.9%; top:54.6%; width:13%; height:12%;"></button>
+
+      <!-- Eingabe -->
+      <div class="answer-box"><input type="number" id="answerInput" placeholder="?" aria-label="Antwort eingeben"></div>
+
+      <!-- Feedback & Tipp -->
+      <div class="feedback-panel" id="feedbackPanel"></div>
+      <div class="tip-panel" id="tipPanel"></div>
+
+      <!-- Buttons -->
+      <button class="action-btn check-btn" id="checkBtn"></button>
+      <button class="action-btn retry-btn" id="retryBtn"></button>
+      <button class="action-btn next-btn" id="nextBtn"></button>
+      <button class="action-btn skip-btn" id="skipBtn"></button>
+
+      <!-- Sterne -->
+      <div class="stars-overlay">
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+        <div class="star"></div>
+      </div>
+
+      <div class="difficulty-indicator" id="difficultyText">Aktuelles Level: 2</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const answerInput = document.getElementById('answerInput');
+const feedbackPanel = document.getElementById('feedbackPanel');
+const tipPanel = document.getElementById('tipPanel');
+const difficultyText = document.getElementById('difficultyText');
+const moduleButtons = document.querySelectorAll('.module-btn');
+const stars = document.querySelectorAll('.star');
+
+let difficulty = 2;
+let round = 0;
+let moduleCount = 7;
+let cellsPerModule = 2;
+let correctAnswer = moduleCount * cellsPerModule;
+
+function updateDifficultyText() { difficultyText.textContent = `Aktuelles Level: ${difficulty}`; }
+function showFeedback(msg, correct) { feedbackPanel.textContent = msg; feedbackPanel.className = 'feedback-panel show ' + (correct?'correct':'wrong'); }
+function hideFeedback() { feedbackPanel.className = 'feedback-panel'; }
+function showTip() { tipPanel.textContent = `Tipp: Zähle ${moduleCount} Module oder rechne ${moduleCount} mal ${cellsPerModule}.`; tipPanel.classList.add('show'); }
+function hideTip() { tipPanel.classList.remove('show'); tipPanel.textContent=''; }
+function markStar(correct) { if(round>=stars.length) return; stars[round].classList.add(correct?'correct':'wrong'); round++; }
+function setNewChallenge() { answerInput.value=''; hideFeedback(); hideTip(); if(difficulty===2){moduleCount=7; cellsPerModule=2;} else if(difficulty===3){moduleCount=6; cellsPerModule=3;} else if(difficulty>=4){moduleCount=5; cellsPerModule=4;} correctAnswer=moduleCount*cellsPerModule; updateDifficultyText(); }
+
+document.getElementById('checkBtn').addEventListener('click',()=>{
+  const val = Number(answerInput.value);
+  if(!answerInput.value){ showFeedback('Bitte gib zuerst eine Antwort ein.', false); showTip(); return; }
+  if(val===correctAnswer){ showFeedback(`Richtig! ${moduleCount} × ${cellsPerModule} = ${correctAnswer}`,true); markStar(true); } 
+  else { showFeedback(`Falsch! ${moduleCount} × ${cellsPerModule} ≠ ${val}`,false); markStar(false); showTip(); return; }
+  difficulty++; if(difficulty>4) difficulty=2; setNewChallenge();
+});
+document.getElementById('retryBtn').addEventListener('click',()=>{ answerInput.value=''; hideFeedback(); showTip(); moduleButtons.forEach(b=>b.classList.remove('active')); });
+document.getElementById('nextBtn').addEventListener('click',()=>alert('Weiter zur nächsten Aktivität.'));
+document.getElementById('skipBtn').addEventListener('click',()=>alert('Aktivität übersprungen.'));
+answerInput.addEventListener('keydown', e=>{ if(e.key==='Enter') document.getElementById('checkBtn').click(); });
+
+moduleButtons.forEach((btn,index)=>{
+  btn.addEventListener('click',()=>btn.classList.toggle('active'));
+});
+
+updateDifficultyText();
+setNewChallenge();
+</script>
+</body>
+</html>
