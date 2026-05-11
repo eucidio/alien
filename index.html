@@ -15,8 +15,17 @@ body {font-family:Arial,sans-serif;background:#0b1630;display:flex;justify-conte
 .hotspot {position:absolute;cursor:pointer;background:rgba(0,0,0,0);}
 .module-btn {position:absolute;border:none;cursor:pointer;background:transparent;display:flex;align-items:center;justify-content:center;}
 #equationBox {position:absolute;left:164px;top:700px;width:582px;height:50px;background:rgba(255,255,255,0.9);border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;}
-#answerInput {width:60px;font-size:22px;text-align:center;border:none;outline:none;background:transparent;color:#138d27;font-weight:bold;}
-#feedbackPanel {position:absolute;left:20px;top:770px;width:560px;min-height:50px;padding:10px;border-radius:15px;font-weight:bold;opacity:0;transition:all .25s ease;display:flex;align-items:center;}
+#answerInput {
+  width:60px;
+  font-size:22px;
+  text-align:center;
+  border:2px solid #138d27;  /* cor verde em volta */
+  outline:none;
+  background:transparent;
+  color:#138d27;
+  font-weight:bold;
+  border-radius:6px;          /* borda arredondada opcional */
+}#feedbackPanel {position:absolute;left:20px;top:770px;width:560px;min-height:50px;padding:10px;border-radius:15px;font-weight:bold;opacity:0;transition:all .25s ease;display:flex;align-items:center;}
 #feedbackPanel.show.correct {background:rgba(90,210,100,0.92);color:#103b10;opacity:1;}
 #feedbackPanel.show.wrong {background:rgba(255,110,110,0.94);color:#4a0b0b;opacity:1;}
 #robotImg {position:absolute;width:60px;height:60px;left:20px;top:770px;display:none;}
